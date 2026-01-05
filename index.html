@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手書き風文字ジェネレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fontsの読み込み（日本語手書き風フォント） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol&family=Kiwi+Maru&family=Potta+One&family=Yomogi&family=Zen+Kurenaido&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* フォント定義 */
+        .font-zen { font-family: 'Zen Kurenaido', sans-serif; } /* 先生のペン字風 */
+        .font-yomogi { font-family: 'Yomogi', cursive; } /* 親しみやすい */
+        .font-kaisei { font-family: 'Kaisei Decol', serif; } /* 教科書体・上品 */
+        .font-kiwi { font-family: 'Kiwi Maru', serif; } /* やさしい丸文字 */
+        .font-potta { font-family: 'Potta One', cursive; } /* 力強い筆文字 */
+
+        /* 透明背景を表す市松模様 */
+        .checkerboard {
+            background-color: #ffffff;
+            background-image: linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
+                              linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
+                              linear-gradient(-45deg, transparent 75%, #f0f0f0 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        /* プレビューエリアのスクロールバー装飾 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-white border-b border-slate-200 shadow-sm sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i data-lucide="pen-tool" class="text-indigo-600 w-6 h-6"></i>
+                <h1 class="text-xl font-bold text-slate-800 tracking-tight">手書き風文字ジェネレーター</h1>
+            </div>
+            <a href="#" onclick="alert('このツールはブラウザ上で動作するため、データはサーバーに送信されません。安心してお使いください。')" class="text-xs text-slate-500 hover:text-indigo-600 flex items-center gap-1">
+                <i data-lucide="info" class="w-3 h-3"></i> 使い方
+            </a>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow p-4 md:p-8">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 h-full">
+            
+            <!-- 左カラム：操作パネル -->
+            <div class="lg:col-span-4 space-y-6">
+                
+                <!-- テキスト入力 -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+                        <i data-lucide="type" class="w-4 h-4"></i> 文字を入力
+                    </label>
+                    <textarea id="textInput" rows="5" 
+                        class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all resize-none text-base"
+                        placeholder="ここに文字を入力してください&#13;&#10;（例）&#13;&#10;明日の持ち物：&#13;&#10;・お弁当&#13;&#10;・水筒&#13;&#10;・体操服"></textarea>
+                </div>
+
+                <!-- スタイル設定 -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-5">
+                    
+                    <!-- フォント選択 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">フォントを選ぶ</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-indigo-50 transition-colors border-indigo-200 bg-indigo-50" id="label-zen">
+                                <input type="radio" name="font" value="font-zen" checked class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" onchange="updateStyle(this)">
+                                <span class="ml-3 font-zen text-lg">先生のペン字 (Zen)</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-slate-50 transition-colors border-slate-200" id="label-kaisei">
+                                <input type="radio" name="font" value="font-kaisei" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" onchange="updateStyle(this)">
+                                <span class="ml-3 font-kaisei text-lg">教科書体風 (Kaisei)</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-slate-50 transition-colors border-slate-200" id="label-yomogi">
+                                <input type="radio" name="font" value="font-yomogi" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" onchange="updateStyle(this)">
+                                <span class="ml-3 font-yomogi text-lg">かわいい (Yomogi)</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-slate-50 transition-colors border-slate-200" id="label-kiwi">
+                                <input type="radio" name="font" value="font-kiwi" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" onchange="updateStyle(this)">
+                                <span class="ml-3 font-kiwi text-lg">やさしい丸文字 (Kiwi)</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-slate-50 transition-colors border-slate-200" id="label-potta">
+                                <input type="radio" name="font" value="font-potta" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" onchange="updateStyle(this)">
+                                <span class="ml-3 font-potta text-lg">筆文字 (Potta)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <!-- 文字色 -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">文字色</label>
+                            <div class="flex items-center gap-2 h-10">
+                                <input type="color" id="colorInput" value="#333333" class="w-10 h-10 p-0 border-0 rounded cursor-pointer shadow-sm">
+                                <span id="colorHex" class="text-sm font-mono text-slate-500">#333333</span>
+                            </div>
+                        </div>
+                        
+                        <!-- サイズ -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">サイズ</label>
+                            <input type="range" id="sizeInput" min="20" max="200" value="60" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 右カラム：プレビューと出力 -->
+            <div class="lg:col-span-8 flex flex-col gap-4">
+                
+                <!-- プレビューエリア -->
+                <div class="flex-grow bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden relative" style="min-height: 400px;">
+                    <div class="bg-slate-50 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                            <i data-lucide="eye" class="w-3 h-3"></i> Preview
+                        </span>
+                        <div class="flex items-center gap-2">
+                             <span class="text-xs text-slate-400">※背景は透過されます</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 実際に表示されるエリア -->
+                    <div class="flex-grow checkerboard overflow-auto p-8 flex items-center justify-center custom-scrollbar relative">
+                        <!-- 背景のヒント（テキストがないときのみ表示） -->
+                        <div id="emptyState" class="absolute text-center text-slate-400 pointer-events-none transition-opacity duration-300">
+                            <i data-lucide="edit-3" class="w-12 h-12 mx-auto mb-2 opacity-50"></i>
+                            <p>左側のボックスに<br>文字を入力してください</p>
+                        </div>
+
+                        <!-- プレビューテキスト -->
+                        <div id="previewText" class="font-zen text-slate-800 whitespace-pre text-center leading-normal transition-colors duration-200 origin-center" style="font-size: 60px;"></div>
+                    </div>
+                </div>
+
+                <!-- アクションボタン -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button id="copyBtn" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold py-3 px-6 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 group">
+                        <i data-lucide="copy" class="w-5 h-5 text-slate-400 group-hover:text-slate-600"></i>
+                        画像をコピー
+                    </button>
+                    <button id="downloadBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2">
+                        <i data-lucide="download" class="w-5 h-5"></i>
+                        PNG画像を保存
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-6 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 text-center text-slate-500 text-sm">
+            <p>フォント提供: Google Fonts (Zen Kurenaido, Yomogi, Kaisei Decol, Kiwi Maru, Potta One)</p>
+            <p class="mt-1">&copy; 2024 Simple Handwriting Generator</p>
+        </div>
+    </footer>
+
+    <!-- オフスクリーンCanvas（画像生成用） -->
+    <canvas id="exportCanvas" style="display: none;"></canvas>
+
+    <script>
+        // アイコン初期化
+        lucide.createIcons();
+
+        // DOM要素
+        const textInput = document.getElementById('textInput');
+        const previewText = document.getElementById('previewText');
+        const emptyState = document.getElementById('emptyState');
+        const fontRadios = document.querySelectorAll('input[name="font"]');
+        const colorInput = document.getElementById('colorInput');
+        const colorHex = document.getElementById('colorHex');
+        const sizeInput = document.getElementById('sizeInput');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const canvas = document.getElementById('exportCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 状態管理
+        let state = {
+            text: '',
+            fontClass: 'font-zen',
+            fontFamily: "'Zen Kurenaido', sans-serif", // Canvas用
+            color: '#333333',
+            size: 60
+        };
+
+        // フォントマップ（Canvas描画用に正式なfont-family名を保持）
+        const fontMap = {
+            'font-zen': "'Zen Kurenaido', sans-serif",
+            'font-kaisei': "'Kaisei Decol', serif",
+            'font-yomogi': "'Yomogi', cursive",
+            'font-kiwi': "'Kiwi Maru', serif",
+            'font-potta': "'Potta One', cursive"
+        };
+
+        // イベントリスナーの設定
+        textInput.addEventListener('input', (e) => {
+            state.text = e.target.value;
+            updatePreview();
+        });
+
+        colorInput.addEventListener('input', (e) => {
+            state.color = e.target.value;
+            colorHex.textContent = state.color;
+            updatePreview();
+        });
+
+        sizeInput.addEventListener('input', (e) => {
+            state.size = parseInt(e.target.value);
+            updatePreview();
+        });
+
+        downloadBtn.addEventListener('click', () => {
+            if (!state.text.trim()) {
+                alert('文字を入力してください');
+                return;
+            }
+            generateImage(true);
+        });
+
+        copyBtn.addEventListener('click', () => {
+            if (!state.text.trim()) {
+                alert('文字を入力してください');
+                return;
+            }
+            generateImage(false);
+        });
+
+        // ラジオボタンの変更検知
+        function updateStyle(radio) {
+            // 全てのラベルからactiveスタイルを削除
+            document.querySelectorAll('label[id^="label-"]').forEach(lbl => {
+                lbl.classList.remove('bg-indigo-50', 'border-indigo-200');
+                lbl.classList.add('hover:bg-slate-50', 'border-slate-200');
+            });
+            // 選択されたラベルにスタイル適用
+            const activeLabel = document.getElementById(`label-${radio.value.replace('font-', '')}`);
+            activeLabel.classList.remove('hover:bg-slate-50', 'border-slate-200');
+            activeLabel.classList.add('bg-indigo-50', 'border-indigo-200');
+
+            state.fontClass = radio.value;
+            state.fontFamily = fontMap[radio.value];
+            updatePreview();
+        }
+
+        // プレビューの更新
+        function updatePreview() {
+            // テキストの有無で表示切り替え
+            if (state.text.length > 0) {
+                emptyState.style.opacity = '0';
+            } else {
+                emptyState.style.opacity = '1';
+            }
+
+            // クラスの書き換え（フォント）
+            previewText.className = `${state.fontClass} text-slate-800 whitespace-pre text-center leading-normal transition-colors duration-200 origin-center`;
+            
+            // スタイルの適用
+            previewText.textContent = state.text;
+            previewText.style.color = state.color;
+            previewText.style.fontSize = `${state.size}px`;
+            
+            // Line-heightはフォントサイズに合わせて調整（手書き感のために少し広め）
+            previewText.style.lineHeight = '1.5';
+        }
+
+        // コピー成功時のエフェクト
+        function showCopySuccess() {
+            const originalText = copyBtn.innerHTML;
+            copyBtn.innerHTML = `<i data-lucide="check" class="w-5 h-5 text-green-600"></i> コピーしました！`;
+            lucide.createIcons();
+            setTimeout(() => {
+                copyBtn.innerHTML = originalText;
+                lucide.createIcons();
+            }, 2000);
+        }
+
+        // 画像生成とダウンロード/コピー
+        async function generateImage(isDownload) {
+            // フォントの読み込みを確実にする
+            await document.fonts.ready;
+
+            const lines = state.text.split('\n');
+            const fontSize = state.size;
+            // 高解像度のためにスケールアップ
+            const scaleFactor = 2; 
+            const lineHeight = fontSize * 1.5;
+
+            // 幅の計算（一番長い行に合わせる）
+            ctx.font = `${fontSize}px ${state.fontFamily}`;
+            let maxWidth = 0;
+            lines.forEach(line => {
+                const metrics = ctx.measureText(line);
+                if (metrics.width > maxWidth) maxWidth = metrics.width;
+            });
+
+            // キャンバスサイズ設定（余白を追加）
+            const padding = fontSize; // 余白は文字サイズ1個分
+            const canvasWidth = Math.ceil(maxWidth + (padding * 2));
+            const canvasHeight = Math.ceil((lines.length * lineHeight) + (padding * 2) - (lineHeight - fontSize)); // 最後の行の下余白調整
+
+            canvas.width = canvasWidth * scaleFactor;
+            canvas.height = canvasHeight * scaleFactor;
+
+            // コンテキスト設定（スケーリング）
+            ctx.scale(scaleFactor, scaleFactor);
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+            // 描画設定
+            ctx.font = `${fontSize}px ${state.fontFamily}`;
+            ctx.fillStyle = state.color;
+            ctx.textBaseline = 'top';
+            ctx.textAlign = 'left'; // 左揃えで描画し、後で余白分ずらす
+
+            // 描画実行
+            lines.forEach((line, index) => {
+                const metrics = ctx.measureText(line);
+                const x = (canvasWidth - metrics.width) / 2;
+                const y = padding + (index * lineHeight);
+                ctx.fillText(line, x, y);
+            });
+
+            // 出力処理
+            if (isDownload) {
+                const link = document.createElement('a');
+                link.download = `handwriting_${new Date().getTime()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } else {
+                // クリップボードコピー処理（execCommandを優先使用）
+                try {
+                    const dataUrl = canvas.toDataURL('image/png');
+                    
+                    // 1. execCommandによるコピー（互換性が高い）
+                    const div = document.createElement('div');
+                    div.contentEditable = 'true';
+                    div.style.position = 'absolute';
+                    div.style.opacity = '0';
+                    div.style.pointerEvents = 'none'; // クリック阻害しない
+                    div.style.left = '-9999px';
+                    document.body.appendChild(div);
+                    
+                    const img = document.createElement('img');
+                    img.src = dataUrl;
+                    div.appendChild(img);
+                    
+                    // 画像を選択
+                    const range = document.createRange();
+                    range.selectNodeContents(div);
+                    const selection = window.getSelection();
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                    
+                    // コピー実行
+                    let result = false;
+                    try {
+                        result = document.execCommand('copy');
+                    } catch (e) {
+                        console.warn('execCommand failed', e);
+                    }
+                    
+                    // お掃除
+                    document.body.removeChild(div);
+                    selection.removeAllRanges();
+                    
+                    if (result) {
+                        showCopySuccess();
+                    } else {
+                        // 2. 失敗した場合、Clipboard APIを試みる（一部環境用）
+                         canvas.toBlob(blob => {
+                            if (!blob) {
+                                alert('画像のコピーに失敗しました。ダウンロードボタンをご利用ください。');
+                                return;
+                            }
+                            try {
+                                if (typeof navigator.clipboard !== 'undefined' && typeof ClipboardItem !== 'undefined') {
+                                    const item = new ClipboardItem({ "image/png": blob });
+                                    navigator.clipboard.write([item]).then(() => {
+                                        showCopySuccess();
+                                    }).catch(e => {
+                                        // Silent fail or warning, but alerting user to use download
+                                        alert('クリップボードへのアクセスが制限されています。ダウンロードボタンをご利用ください。'); 
+                                    });
+                                } else {
+                                     throw new Error('Clipboard API unavailable');
+                                }
+                            } catch (e) {
+                                alert('このブラウザでは画像のコピーが制限されています。ダウンロードボタンをご利用ください。');
+                            }
+                        });
+                    }
+
+                } catch (err) {
+                    console.error(err);
+                    alert('予期せぬエラーが発生しました。ダウンロード機能をご利用ください。');
+                }
+            }
+        }
+
+        // 初期化
+        updatePreview();
+        // 初期選択のラジオボタンのスタイル適用
+        const initialRadio = document.querySelector('input[name="font"]:checked');
+        if(initialRadio) updateStyle(initialRadio);
+
+    </script>
+</body>
+</html>
